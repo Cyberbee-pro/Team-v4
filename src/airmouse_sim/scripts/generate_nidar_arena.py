@@ -92,11 +92,13 @@ def parse_and_build(out_path: Path):
                 r += 1
 
     # Parse survivor markers (S1..S6) placed in cell interiors
+    import re
     for r in range(15):
         row = lines[r * 2 + 1].ljust(61)
-        for c in range(15):
-            cell = row[c * 4 + 1 : c * 4 + 4].strip()
-            if cell.startswith("S"):
+        for match in re.finditer(r'S\d+', row):
+            cell = match.group(0)
+            c = match.start() // 4
+            if 0 <= c < 15:
                 sx, sy = c + 0.5, (14 - r) + 0.5
                 links.append(f"""    <link name="survivor_{cell}">
       <pose>{sx:.2f} {sy:.2f} 0.400 0 0 0</pose>
