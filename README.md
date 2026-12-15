@@ -1,123 +1,145 @@
 # AirMouse Sim (`airmouse_sim`)
 
-ROS 2 Humble and Ignition Gazebo 6 (Fortress) simulation package for the **NIDAR** autonomous indoor search-and-rescue drone challenge. It provides a programmatic $15\text{ m} \times 15\text{ m}$ indoor maze generator and a modular quadcopter model (`airmouse_drone`) tailored for $1\text{ m}$ corridor navigation and survivor localization.
+ROS 2 Humble and Ignition Gazebo 6 (Fortress) simulation workspace for the **NIDAR** autonomous indoor search-and-rescue drone challenge. It includes an ASCII-driven $15\text{ m} \times 15\text{ m}$ indoor maze compiler, a 6-sensor quadcopter model (`airmouse_drone`), a split server/GUI launch pipeline with `ros_gz_bridge`, and tuned `slam_toolbox` mapping for $1\text{ m}$ corridors.
 
----
-
-## Repository & Workspace Layout
-
-Located inside `nidar_ws/src/airmouse_sim/`:
+## Workspace Layout
 
 ```text
-airmouse_sim/
-├── launch/                        # ROS 2 Python launch files for Gazebo & ros_gz_bridge
-├── models/
-│   └── airmouse_drone/
-│       ├── model.config           # Ignition Gazebo model metadata (URI: model://airmouse_drone)
-│       └── model.sdf              # Quadcopter airframe, collision box, sensors & VelocityControl
-├── scripts/
-│   ├── build_from_ascii.py        # ASCII-to-SDF maze compiler (31x61 grid -> merged 3D boxes)
-│   └── generate_nidar_arena.py    # Arena layout script containing the MAZE_ASCII grid
-├── worlds/
-│   └── nidar_airmouse_arena.sdf   # Compiled 15m x 15m centered world with plugins & drone spawn
-├── package.xml                    # ament_python package manifest
-├── setup.py                       # Registers worlds/, models/, and launch/ into install/share
-└── README.md
+nidar_ws/
+├── README.md
+└── src/
+    └── airmouse_sim/
+        ├── config/
+        │   └── slam_params.yaml           # 5 cm resolution slam_toolbox config (/lidar/scan, base_link)
+        ├── launch/
+        │   └── sim.launch.py              # Gazebo server + 2s delayed GUI + ros_gz_bridge + static TFs
+        ├── models/
+        │   └── airmouse_drone/
+        │       ├── model.config           # Ignition Gazebo model metadata (model://airmouse_drone)
+        │       └── model.sdf              # 0.38 m quadcopter, 6 sensors, OdometryPublisher, VelocityControl
+        ├── scripts/
+        │   └── generate_nidar_arena.py    # ASCII-to-SDF maze compiler (31x61 grid -> merged 3D boxes)
+        ├── worlds/
+        │   └── nidar_airmouse_arena.sdf   # Compiled 15 m x 15 m world with system plugins & drone spawn
+        ├── package.xml                    # ament_python package manifest
+        └── setup.py                       # Installs launch/, models/airmouse_drone/, and worlds/
 ```
-
----
 
 ## Arena Specifications (`nidar_airmouse_arena.sdf`)
 
 | Parameter | Value | Notes |
 | :--- | :--- | :--- |
-| **Outer Footprint** | $15.0\text{ m} \times 15.0\text{ m}$ | Centered on world origin `(0, 0)` via `<pose>-7.5 -7.5 0 0 0 0</pose>` |
-| **Grid Cell Size** | $1.0\text{ m} \times 1.0\text{ m}$ | Center-to-center spacing ($15 \times 15$ cells) |
+| **Outer Footprint** | $15.0\text{ m} \times 15.0\text{ m}$ | Centered at `(0, 0)` via `<pose>-7.5 -7.5 0 0 0 0</pose>` |
+| **Grid Cell Size** | $1.0\text{ m} \times 1.0\text{ m}$ | $15 \times 15$ cell grid |
 | **Wall Dimensions** | $0.08\text{ m}$ thick $\times 2.4384\text{ m}$ ($8\text{ ft}$) high | Leaves **$0.92\text{ m}$** clear inner corridor width |
-| **Survivor Rooms (`S1`–`S6`)** | $2.0\text{ m} \times 2.0\text{ m}$ ($4\text{ m}^2$) | $2 \times 2$ cells with interior dividers removed ($1.92\text{ m}$ clear span) |
+| **Survivor Rooms (`S1`–`S6`)** | $2.0\text{ m} \times 2.0\text{ m}$ ($4\text{ m}^2$) | $2 \times 2$ cells with interior walls removed ($1.92\text{ m}$ clear span) |
 | **Survivor Markers** | Radius $0.18\text{ m}$, Height $0.80\text{ m}$ | Six red cylinders (`survivor_S1` through `survivor_S6`) |
-| **Launch Pad** | $0.61\text{ m} \times 0.61\text{ m}$ ($2\text{ ft} \times 2\text{ ft}$) | Green square centered at `(-7.0, -8.0)` outside bottom-left entrance |
+| **Launch Pad** | $0.61\text{ m} \times 0.61\text{ m}$ ($2\text{ ft} \times 2\text{ ft}$) | Green square at `(-7.0, -8.0)` outside bottom-left entrance |
 
----
+## How `generate_nidar_arena.py` Works
 
-## How the ASCII-to-SDF Maze Script Works
+`src/airmouse_sim/scripts/generate_nidar_arena.py` compiles a top-down ASCII floorplan (`MAZE_ASCII`) directly into an optimized Ignition Gazebo `.sdf` world:
 
-Instead of manually calculating center coordinates for ~100 individual walls in XML, `build_from_ascii.py` compiles a visual top-down text diagram (`MAZE_ASCII`) directly into an optimized Ignition Gazebo `.sdf` file:
-
-1. **Grid Geometry (`31` lines $\times$ `61` characters):**
+1. **Grid Encoding (`31` lines $\times$ `61` characters):**
    * Each $1\text{ m} \times 1\text{ m}$ cell spans **4 characters wide** (`+---+`) and **2 lines tall**.
-   * **Even line indices (`0, 2, ..., 30`)** define horizontal wall rows from $y = 15\text{ m}$ (North) down to $y = 0\text{ m}$ (South), where `---` denotes a $1\text{ m}$ wall and three spaces (`   `) denote an open passage.
-   * **Odd line indices (`1, 3, ..., 29`)** define vertical wall columns from $x = 0\text{ m}$ (West) to $x = 15\text{ m}$ (East), where `|` at every 4th character (`c * 4`) denotes a $1\text{ m}$ wall.
+   * **Even rows (`0, 2, ..., 30`)** define horizontal walls from $y = 15\text{ m}$ (North) to $y = 0\text{ m}$ (South), where `---` is a wall and `   ` is an open doorway/corridor.
+   * **Odd rows (`1, 3, ..., 29`)** define vertical walls from $x = 0\text{ m}$ (West) to $x = 15\text{ m}$ (East), where `|` at every 4th column (`c * 4`) is a wall.
 
 2. **Run-Length Wall Merging:**
-   * Rather than spawning hundreds of separate $1\text{ m}$ boxes, the parser scans across each row and down each column to group contiguous `---` or `|` segments into single stretched `<box>` links (`h_0`, `v_1`, etc.).
-   * For a horizontal wall spanning columns `start` to `c` at row `y`:
+   * Contiguous horizontal `---` segments and vertical `|` segments are merged into single stretched `<box>` links (`h_0`, `v_1`, etc.) rather than spawning individual $1\text{ m}$ blocks.
+   * For a horizontal wall spanning columns `start` to `c`:
      $$\text{center}_x = \frac{\text{start} + c}{2.0}, \quad \text{length}_x = (c - \text{start}) + 0.08\text{ m}$$
-   * Adding wall thickness ($0.08\text{ m}$) to the length closes corner seams cleanly and cuts physics collision checks by ~70%.
+   * Adding the $0.08\text{ m}$ wall thickness to each span seals corner joints cleanly and reduces physics collision checks.
 
 3. **Survivor Marker Extraction (`S1`–`S6`):**
-   * On every odd row (`r`), a regex scan (`S\d+`) detects survivor labels placed inside $2\text{ m} \times 2\text{ m}$ rooms, computes the cell coordinate `(c + 0.5, (14 - r) + 0.5)`, and generates a uniquely named red cylinder link (`survivor_S1`–`survivor_S6`).
+   * Scanning odd rows with regex `S\d+` locates each survivor label inside its $2\text{ m} \times 2\text{ m}$ room, maps it to `(c + 0.5, (14 - r) + 0.5)`, and spawns a red cylinder link (`survivor_S1`–`survivor_S6`).
 
-4. **World Centering & Plugin Injection:**
-   * All wall links, survivor cylinders, and the green launch pad (`0.50, -0.50` local) are grouped inside `<model name="nidar_maze">` with `<pose>-7.5 -7.5 0 0 0 0</pose>` so the arena sits symmetrically around `(0, 0)`.
-   * The world header includes Ignition Gazebo 6's four core systems (`Physics`, `UserCommands`, `SceneBroadcaster`, and `Sensors` with `ogre2`) and spawns `model://airmouse_drone` at `(-7.0, -8.0, 0.25)` with `yaw = 1.5708 rad` (facing North into the entrance).
+4. **World Plugins & Drone Spawn:**
+   * Wraps all maze links inside `<model name="nidar_maze">` offset by `(-7.5, -7.5, 0)`, registers Ignition Gazebo 6's world systems (`Physics`, `UserCommands`, `SceneBroadcaster`, `Sensors` with `ogre2`, `Imu`, `AirPressure`, `Magnetometer`), and spawns `model://airmouse_drone` at `(-7.0, -8.0, 0.25)` facing North (`yaw = 1.5708 rad`).
 
 ### Editing the Maze
-1. Open the script in Neovim using Replace mode (`:set virtualedit=all colorcolumn=62`, then press `R`) so toggling walls never shifts column alignment.
-2. Regenerate the world file from `nidar_ws`:
-   ```zsh
-   python3 src/airmouse_sim/scripts/build_from_ascii.py
-   ```
 
----
+From the `nidar_ws` workspace root, edit `MAZE_ASCII` in Neovim using Replace mode (`:set virtualedit=all colorcolumn=62`, then `R`) so column alignment stays fixed, then regenerate the world and rebuild:
+
+```zsh
+python3 src/airmouse_sim/scripts/generate_nidar_arena.py
+ros2env
+colcon build --packages-select airmouse_sim
+```
 
 ## Drone & Sensor Specifications (`airmouse_drone`)
 
-### Airframe & Actuation
-* **Collision Envelope:** $0.38\text{ m} \times 0.38\text{ m} \times 0.12\text{ m}$ ($0.27\text{ m}$ clearance on each side inside $0.92\text{ m}$ corridors).
-* **Mass & Inertia:** $1.0\text{ kg}$ ($I_{xx}=I_{yy}=0.008$, $I_{zz}=0.014\text{ kg}\cdot\text{m}^2$).
-* **Orientation Cue:** Front rotors (`+X`) are tinted **green**; rear rotors (`-X`) are **grey**.
-* **Motion Control:** `<gravity>false</gravity>` paired with `ignition-gazebo-velocity-control-system` listening on `/cmd_vel` (`geometry_msgs/Twist`) for drift-free 3D hover and corridor velocity control during SLAM/Nav2 testing.
+### Airframe & Plugins (`models/airmouse_drone/model.sdf`)
 
-### Sensor Suite (Companion Computer & Flight Controller)
+* **Collision Envelope:** $0.38\text{ m} \times 0.38\text{ m} \times 0.12\text{ m}$ ($0.27\text{ m}$ clearance per side inside $0.92\text{ m}$ clear corridors).
+* **Inertial Properties:** $1.0\text{ kg}$ mass ($I_{xx}=I_{yy}=0.008$, $I_{zz}=0.014\text{ kg}\cdot\text{m}^2$) with `<gravity>false</gravity>` for stable hover during perception and SLAM testing.
+* **Visual Orientation:** Front rotors (`+X`) are **green**, rear rotors (`-X`) are **grey**, top LiDAR puck is **blue**, and front RGB-D bar is **orange**.
+* **Velocity Control (`VelocityControl`):** Subscribes to `/cmd_vel` (`geometry_msgs/msg/Twist`) for 3D linear (`x, y, z`) and yaw velocity commands.
+* **Odometry (`OdometryPublisher`):** Publishes 3D odometry on `/odom` (`nav_msgs/msg/Odometry`) and broadcasts the `odom -> base_link` transform on `/tf` at $50\text{ Hz}$.
 
-#### Stage 1 — Currently Active in `model.sdf`
-| Sensor | Subsystem | Mount Pose (`x, y, z, r, p, y`) | Rate | Key Specifications | Ignition Topic |
+### Active Sensor Suite
+
+| Sensor | Subsystem | Mount Pose (`x, y, z, r, p, y`) | Rate | Key Specifications | ROS 2 Topic & TF Frame |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2D LiDAR** (`gpu_lidar`) | Companion | `0, 0, +0.05 m` | $15\text{ Hz}$ | $360^\circ$ FOV ($-\pi$ to $+\pi$), $360$ samples ($1^\circ$ res), range $0.12\text{–}12.0\text{ m}$ ($0.01\text{ m}$ res) | `/lidar/scan` |
-| **IMU** (`imu`) | Flight Controller | `0, 0, 0` (CoM) | $200\text{ Hz}$ | 3-axis accelerometer + 3-axis gyroscope for attitude & angular velocity | `/imu` |
+| **2D LiDAR** (`gpu_lidar`) | Companion | `0, 0, +0.05 m` | $15\text{ Hz}$ | $360^\circ$ FOV ($-\pi$ to $+\pi$), $360$ samples ($1^\circ$ res), range $0.12\text{–}12.0\text{ m}$ ($0.01\text{ m}$ res) | `/lidar/scan` (`sensor_msgs/msg/LaserScan`)<br>`airmouse_drone/base_link/lidar_2d` |
+| **RGB-D Camera** (`rgbd_camera`) | Companion | `+0.09, 0, +0.01 m`, pitch $+8.6^\circ$ (`0.15 rad`) | $15\text{ Hz}$ | $640\times480$ `R8G8B8`, $80^\circ$ HFOV, clip $0.1\text{–}10.0\text{ m}$; survivor detection & 3D localization | `/camera/image`, `/camera/depth_image`, `/camera/camera_info`<br>`airmouse_drone/base_link/front_rgbd` |
+| **Optical Flow** (`camera`) | Companion / FC | `0, 0, -0.03 m`, pitch $+90^\circ$ (`1.5708 rad`) | $30\text{ Hz}$ | $160\times120$ `L8` grayscale, $60^\circ$ HFOV, clip $0.05\text{–}5.0\text{ m}$; longitudinal velocity tracking in straight corridors | `/optical_flow/image` (`sensor_msgs/msg/Image`)<br>`airmouse_drone/base_link/down_flow_cam` |
+| **IMU** (`imu`) | Flight Controller | `0, 0, 0` (CoM) | $200\text{ Hz}$ | 3-axis accelerometer + 3-axis gyroscope | `/imu` (`sensor_msgs/msg/Imu`) |
+| **Barometer** (`air_pressure`) | Flight Controller | `0, 0, 0` (CoM) | $50\text{ Hz}$ | Ambient air pressure altitude fallback | `/barometer` (`sensor_msgs/msg/FluidPressure`) |
+| **Magnetometer** (`magnetometer`) | Flight Controller | `0, 0, 0` (CoM) | $50\text{ Hz}$ | 3-axis magnetic field vector | `/magnetometer` (`sensor_msgs/msg/MagneticField`) |
 
-#### Stage 2 — Full Target Architecture (Modular Add-ons)
-| Sensor | Subsystem | Mount Pose (`x, y, z, r, p, y`) | Rate | Key Specifications & Indoor Role | Ignition Topic |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **RGB-D Camera** (`rgbd_camera`) | Companion | `+0.09, 0, +0.01 m`, pitch $+8.6^\circ$ | $15\text{ Hz}$ | $640\times480$ `R8G8B8`, $80^\circ$ HFOV, clip $0.1\text{–}10.0\text{ m}$; survivor color detection & 3D localization | `/camera/image`, `/camera/depth_image`, `/camera/points` |
-| **Optical Flow** (`camera`) | Companion / FC | `0, 0, -0.03 m`, pitch $+90^\circ$ | $30\text{ Hz}$ | $160\times120$ `L8` grayscale, $60^\circ$ HFOV; prevents longitudinal LiDAR slip in long parallel corridors | `/optical_flow/image` |
-| **Barometer** (`air_pressure`) | Flight Controller | `0, 0, 0` (CoM) | $50\text{ Hz}$ | Static air pressure altitude fallback when downward range is occluded | `/barometer` |
-| **Magnetometer** (`magnetometer`) | Flight Controller | `0, 0, 0` (CoM) | $50\text{ Hz}$ | Coarse initial heading only (de-weighted indoors in favor of LiDAR/VO yaw) | `/magnetometer` |
+## Running the Simulation & 2D SLAM
 
----
+Run all commands from the `nidar_ws/` workspace root with your ROS 2 Humble environment active (`ros2env`).
 
-## Running the Simulation (Arch Linux / Hyprland / Micromamba)
+### 1. Build and Launch Simulation (`sim.launch.py`)
 
-1. **Activate the ROS 2 environment and set the model resource path** from `nidar_ws`:
-   ```zsh
-   cd /data/programing/Robotics/NIDAR/nidar_ws
-   ros2env
-   export IGN_GAZEBO_RESOURCE_PATH=$PWD/src/airmouse_sim/models:$IGN_GAZEBO_RESOURCE_PATH
-   ```
+`sim.launch.py` starts `ign gazebo -s` (headless server) first, attaches `ign gazebo -g` (GUI) after a `2.0 s` delay to avoid XWayland/NVIDIA startup races, and launches `ros_gz_bridge` plus static sensor TFs:
 
-2. **Launch Ignition Gazebo 6** (with unscaled XWayland and NVIDIA GLX flags for Hyprland):
-   ```zsh
-   pkill -9 -f "ign gazebo" 2>/dev/null
-   QT_QPA_PLATFORM=xcb QT_AUTO_SCREEN_SCALE_FACTOR=0 QT_SCALE_FACTOR=1 __GLX_VENDOR_LIBRARY_NAME=nvidia \
-     ign gazebo -v 4 -r src/airmouse_sim/worlds/nidar_airmouse_arena.sdf
-   ```
+```zsh
+ros2env
+colcon build --packages-select airmouse_sim
+source install/setup.zsh
+ros2 launch airmouse_sim sim.launch.py
+```
 
-3. **Bridge `/lidar/scan`, `/imu`, and `/cmd_vel` to ROS 2 Humble** (in a second `ros2env` terminal):
-   ```zsh
-   ros2env
-   ros2 run ros_gz_bridge parameter_bridge \
-     /lidar/scan@sensor_msgs/msg/LaserScan[ignition.msgs.LaserScan \
-     /imu@sensor_msgs/msg/Imu[ignition.msgs.IMU \
-     /cmd_vel@geometry_msgs/msg/Twist]ignition.msgs.Twist
-   ```
+### 2. Start `slam_toolbox` Online Mapping
+
+In a second `ros2env` terminal from `nidar_ws/`, run async SLAM using `config/slam_params.yaml` (`5 cm` resolution, `/lidar/scan`, `base_link`):
+
+```zsh
+ros2env
+ros2 launch slam_toolbox online_async_launch.py \
+  slam_params_file:=./src/airmouse_sim/config/slam_params.yaml \
+  use_sim_time:=true
+```
+
+### 3. Visualize in RViz2
+
+In a third `ros2env` terminal:
+
+```zsh
+ros2env
+QT_QPA_PLATFORM=xcb QT_AUTO_SCREEN_SCALE_FACTOR=0 QT_SCALE_FACTOR=1 __GLX_VENDOR_LIBRARY_NAME=nvidia rviz2
+```
+
+* Set **Global Options → Fixed Frame** to `map`.
+* Add **By topic**: `/map` (`Map`) and `/lidar/scan` (`LaserScan`, `Size (m): 0.05`), plus **By display type**: `TF`.
+* Set **Views → Type** to `TopDownOrtho` for a 2D overhead floorplan.
+
+### 4. Fly the Maze via Keyboard Teleop
+
+In a fourth `ros2env` terminal (`i` forward, `,` backward, `j`/`l` yaw, `t`/`b` altitude, `k` stop/hover):
+
+```zsh
+ros2env
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.4 -p turn:=0.8
+```
+
+### 5. Clean Shutdown
+
+Target `"ign gazebo"` and `"parameter_bridge"` specifically when stopping simulation processes:
+
+```zsh
+pkill -9 -f "ign gazebo" 2>/dev/null; pkill -9 -f "parameter_bridge" 2>/dev/null
+```

@@ -56,14 +56,19 @@
         <material><ambient>0.7 0.7 0.75 0.9</ambient><diffuse>0.7 0.7 0.75 0.9</diffuse></material>
       </visual>
 
-      <!-- Top 2D LiDAR Puck -->
+      <!-- Sensor housings (top LiDAR puck + front RGB-D bar) -->
       <visual name="lidar_puck">
         <pose>0 0 0.045 0 0 0</pose>
         <geometry><cylinder><radius>0.035</radius><length>0.03</length></cylinder></geometry>
         <material><ambient>0.1 0.5 0.9 1</ambient><diffuse>0.1 0.5 0.9 1</diffuse></material>
       </visual>
+      <visual name="rgbd_bar">
+        <pose>0.085 0 0.01 0 0.15 0</pose>
+        <geometry><box><size>0.02 0.08 0.02</size></box></geometry>
+        <material><ambient>0.9 0.45 0.1 1</ambient><diffuse>0.9 0.45 0.1 1</diffuse></material>
+      </visual>
 
-      <!-- 2D LiDAR Sensor -->
+      <!-- 1. Companion 2D LiDAR (360-deg @ 15 Hz) -->
       <sensor name="lidar_2d" type="gpu_lidar">
         <pose>0 0 0.05 0 0 0</pose>
         <topic>/lidar/scan</topic>
@@ -87,11 +92,67 @@
         </ray>
       </sensor>
 
-      <!-- Flight Controller IMU (Accelerometer + Gyroscope) -->
+      <!-- 2. Companion Forward RGB-D Camera (640x480 @ 15 Hz) -->
+      <sensor name="front_rgbd" type="rgbd_camera">
+        <pose>0.09 0 0.01 0 0.15 0</pose>
+        <topic>/camera</topic>
+        <update_rate>15</update_rate>
+        <always_on>true</always_on>
+        <camera>
+          <horizontal_fov>1.396</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.1</near>
+            <far>10.0</far>
+          </clip>
+        </camera>
+      </sensor>
+
+      <!-- 3. Downward Optical Flow Camera (160x120 grayscale @ 30 Hz) -->
+      <sensor name="down_flow_cam" type="camera">
+        <pose>0 0 -0.03 0 1.5708 0</pose>
+        <topic>/optical_flow/image</topic>
+        <update_rate>30</update_rate>
+        <always_on>true</always_on>
+        <camera>
+          <horizontal_fov>1.047</horizontal_fov>
+          <image>
+            <width>160</width>
+            <height>120</height>
+            <format>L8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>5.0</far>
+          </clip>
+        </camera>
+      </sensor>
+
+      <!-- 4. Flight Controller IMU (Accelerometer + Gyroscope @ 200 Hz) -->
       <sensor name="fc_imu" type="imu">
         <pose>0 0 0 0 0 0</pose>
         <topic>/imu</topic>
         <update_rate>200</update_rate>
+        <always_on>true</always_on>
+      </sensor>
+
+      <!-- 5. Flight Controller Barometer (@ 50 Hz) -->
+      <sensor name="fc_barometer" type="air_pressure">
+        <pose>0 0 0 0 0 0</pose>
+        <topic>/barometer</topic>
+        <update_rate>50</update_rate>
+        <always_on>true</always_on>
+      </sensor>
+
+      <!-- 6. Flight Controller Magnetometer (@ 50 Hz) -->
+      <sensor name="fc_magnetometer" type="magnetometer">
+        <pose>0 0 0 0 0 0</pose>
+        <topic>/magnetometer</topic>
+        <update_rate>50</update_rate>
         <always_on>true</always_on>
       </sensor>
     </link>
@@ -99,6 +160,15 @@
     <plugin filename="ignition-gazebo-velocity-control-system"
             name="ignition::gazebo::systems::VelocityControl">
       <topic>/cmd_vel</topic>
+    </plugin>
+    <plugin filename="ignition-gazebo-odometry-publisher-system"
+            name="ignition::gazebo::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/tf</tf_topic>
+      <dimensions>3</dimensions>
     </plugin>
   </model>
 </sdf>
