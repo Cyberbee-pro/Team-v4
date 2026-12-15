@@ -1,0 +1,34 @@
+[0.524s] Invoking command in '/data/programing/Robotics/NIDAR/nidar_ws/src/airmouse_sim': CONDA_PROMPT_MODIFIER=(/data/programing/Robotics/bin/ros2) DEBUGINFOD_URLS=https://debuginfod.archlinux.org PYTHONPATH=/data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/prefix_override:/data/programing/Robotics/bin/ros2/lib/python3.14/site-packages/colcon_core/task/python/colcon_distutils_commands:/data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/lib/python3.14/site-packages:${PYTHONPATH} _=/usr/bin/env /data/programing/Robotics/bin/ros2/bin/python3.14 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/airmouse_sim build --build-base /data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/build install --record /data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/install.log --single-version-externally-managed install_data
+[0.732s] running egg_info
+[0.745s] creating ../../build/airmouse_sim/airmouse_sim.egg-info
+[0.745s] writing ../../build/airmouse_sim/airmouse_sim.egg-info/PKG-INFO
+[0.745s] writing dependency_links to ../../build/airmouse_sim/airmouse_sim.egg-info/dependency_links.txt
+[0.745s] writing requirements to ../../build/airmouse_sim/airmouse_sim.egg-info/requires.txt
+[0.745s] writing top-level names to ../../build/airmouse_sim/airmouse_sim.egg-info/top_level.txt
+[0.746s] writing manifest file '../../build/airmouse_sim/airmouse_sim.egg-info/SOURCES.txt'
+[0.774s] reading manifest file '../../build/airmouse_sim/airmouse_sim.egg-info/SOURCES.txt'
+[0.774s] adding license file 'LICENSE'
+[0.774s] writing manifest file '../../build/airmouse_sim/airmouse_sim.egg-info/SOURCES.txt'
+[0.774s] running build
+[0.774s] running build_py
+[0.774s] creating /data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/build/lib/airmouse_sim
+[0.775s] copying airmouse_sim/__init__.py -> /data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/build/lib/airmouse_sim
+[0.775s] running install
+[0.778s] running install_lib
+[0.791s] creating /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/lib/python3.14/site-packages/airmouse_sim
+[0.792s] copying /data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/build/lib/airmouse_sim/__init__.py -> /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/lib/python3.14/site-packages/airmouse_sim
+[0.792s] byte-compiling /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/lib/python3.14/site-packages/airmouse_sim/__init__.py to __init__.cpython-314.pyc
+[0.792s] running install_data
+[0.792s] creating /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/ament_index/resource_index/packages
+[0.792s] copying resource/airmouse_sim -> /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/ament_index/resource_index/packages
+[0.792s] copying package.xml -> /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim
+[0.793s] creating /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim/worlds
+[0.793s] copying worlds/nidar_airmouse_arena.sdf -> /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim/worlds
+[0.793s] creating /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim/launch
+[0.793s] copying launch/sim.launch.py -> /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim/launch
+[0.793s] creating /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim/models
+[0.793s] running install_egg_info
+[0.807s] Copying ../../build/airmouse_sim/airmouse_sim.egg-info to /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/lib/python3.14/site-packages/airmouse_sim-0.0.0-py3.14.egg-info
+[0.807s] running install_scripts
+[0.839s] writing list of installed files to '/data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/install.log'
+[0.867s] Invoked command in '/data/programing/Robotics/NIDAR/nidar_ws/src/airmouse_sim' returned '0': CONDA_PROMPT_MODIFIER=(/data/programing/Robotics/bin/ros2) DEBUGINFOD_URLS=https://debuginfod.archlinux.org PYTHONPATH=/data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/prefix_override:/data/programing/Robotics/bin/ros2/lib/python3.14/site-packages/colcon_core/task/python/colcon_distutils_commands:/data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/lib/python3.14/site-packages:${PYTHONPATH} _=/usr/bin/env /data/programing/Robotics/bin/ros2/bin/python3.14 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/airmouse_sim build --build-base /data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/build install --record /data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/install.log --single-version-externally-managed install_data

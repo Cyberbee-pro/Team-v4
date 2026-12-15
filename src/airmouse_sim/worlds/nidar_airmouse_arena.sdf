@@ -1,6 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <sdf version="1.7">
   <world name="nidar_airmouse_arena">
+    <plugin filename="ignition-gazebo-magnetometer-system" name="ignition::gazebo::systems::Magnetometer" />
+    <plugin filename="ignition-gazebo-air-pressure-system" name="ignition::gazebo::systems::AirPressure" />
+    <plugin filename="ignition-gazebo-imu-system" name="ignition::gazebo::systems::Imu" />
     <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics" />
     <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands" />
     <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster" />

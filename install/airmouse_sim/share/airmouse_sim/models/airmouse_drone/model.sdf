@@ -1,0 +1,174 @@
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <model name="airmouse_drone">
+    <link name="base_link">
+      <gravity>false</gravity>
+      <inertial>
+        <mass>1.0</mass>
+        <inertia>
+          <ixx>0.008</ixx>
+          <iyy>0.008</iyy>
+          <izz>0.014</izz>
+        </inertia>
+      </inertial>
+
+      <collision name="body_collision">
+        <geometry>
+          <box><size>0.38 0.38 0.12</size></box>
+        </geometry>
+      </collision>
+
+      <!-- Main body and X-frame arms -->
+      <visual name="chassis">
+        <geometry><box><size>0.16 0.16 0.05</size></box></geometry>
+        <material><ambient>0.15 0.18 0.22 1</ambient><diffuse>0.15 0.18 0.22 1</diffuse></material>
+      </visual>
+      <visual name="arm_1">
+        <pose>0 0 0 0 0 0.7854</pose>
+        <geometry><box><size>0.34 0.02 0.015</size></box></geometry>
+        <material><ambient>0.25 0.28 0.32 1</ambient><diffuse>0.25 0.28 0.32 1</diffuse></material>
+      </visual>
+      <visual name="arm_2">
+        <pose>0 0 0 0 0 -0.7854</pose>
+        <geometry><box><size>0.34 0.02 0.015</size></box></geometry>
+        <material><ambient>0.25 0.28 0.32 1</ambient><diffuse>0.25 0.28 0.32 1</diffuse></material>
+      </visual>
+
+      <!-- Rotors (green = front, grey = rear) -->
+      <visual name="rotor_fl">
+        <pose>0.115 0.115 0.015 0 0 0</pose>
+        <geometry><cylinder><radius>0.065</radius><length>0.005</length></cylinder></geometry>
+        <material><ambient>0.2 0.85 0.4 0.9</ambient><diffuse>0.2 0.85 0.4 0.9</diffuse></material>
+      </visual>
+      <visual name="rotor_fr">
+        <pose>0.115 -0.115 0.015 0 0 0</pose>
+        <geometry><cylinder><radius>0.065</radius><length>0.005</length></cylinder></geometry>
+        <material><ambient>0.2 0.85 0.4 0.9</ambient><diffuse>0.2 0.85 0.4 0.9</diffuse></material>
+      </visual>
+      <visual name="rotor_rl">
+        <pose>-0.115 0.115 0.015 0 0 0</pose>
+        <geometry><cylinder><radius>0.065</radius><length>0.005</length></cylinder></geometry>
+        <material><ambient>0.7 0.7 0.75 0.9</ambient><diffuse>0.7 0.7 0.75 0.9</diffuse></material>
+      </visual>
+      <visual name="rotor_rr">
+        <pose>-0.115 -0.115 0.015 0 0 0</pose>
+        <geometry><cylinder><radius>0.065</radius><length>0.005</length></cylinder></geometry>
+        <material><ambient>0.7 0.7 0.75 0.9</ambient><diffuse>0.7 0.7 0.75 0.9</diffuse></material>
+      </visual>
+
+      <!-- Sensor housings (top LiDAR puck + front RGB-D bar) -->
+      <visual name="lidar_puck">
+        <pose>0 0 0.045 0 0 0</pose>
+        <geometry><cylinder><radius>0.035</radius><length>0.03</length></cylinder></geometry>
+        <material><ambient>0.1 0.5 0.9 1</ambient><diffuse>0.1 0.5 0.9 1</diffuse></material>
+      </visual>
+      <visual name="rgbd_bar">
+        <pose>0.085 0 0.01 0 0.15 0</pose>
+        <geometry><box><size>0.02 0.08 0.02</size></box></geometry>
+        <material><ambient>0.9 0.45 0.1 1</ambient><diffuse>0.9 0.45 0.1 1</diffuse></material>
+      </visual>
+
+      <!-- 1. Companion 2D LiDAR (360-deg @ 15 Hz) -->
+      <sensor name="lidar_2d" type="gpu_lidar">
+        <pose>0 0 0.05 0 0 0</pose>
+        <topic>/lidar/scan</topic>
+        <update_rate>15</update_rate>
+        <always_on>true</always_on>
+        <visualize>true</visualize>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>360</samples>
+              <resolution>1</resolution>
+              <min_angle>-3.14159</min_angle>
+              <max_angle>3.14159</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>0.12</min>
+            <max>12.0</max>
+            <resolution>0.01</resolution>
+          </range>
+        </ray>
+      </sensor>
+
+      <!-- 2. Companion Forward RGB-D Camera (640x480 @ 15 Hz) -->
+      <sensor name="front_rgbd" type="rgbd_camera">
+        <pose>0.09 0 0.01 0 0.15 0</pose>
+        <topic>/camera</topic>
+        <update_rate>15</update_rate>
+        <always_on>true</always_on>
+        <camera>
+          <horizontal_fov>1.396</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.1</near>
+            <far>10.0</far>
+          </clip>
+        </camera>
+      </sensor>
+
+      <!-- 3. Downward Optical Flow Camera (160x120 grayscale @ 30 Hz) -->
+      <sensor name="down_flow_cam" type="camera">
+        <pose>0 0 -0.03 0 1.5708 0</pose>
+        <topic>/optical_flow/image</topic>
+        <update_rate>30</update_rate>
+        <always_on>true</always_on>
+        <camera>
+          <horizontal_fov>1.047</horizontal_fov>
+          <image>
+            <width>160</width>
+            <height>120</height>
+            <format>L8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>5.0</far>
+          </clip>
+        </camera>
+      </sensor>
+
+      <!-- 4. Flight Controller IMU (Accelerometer + Gyroscope @ 200 Hz) -->
+      <sensor name="fc_imu" type="imu">
+        <pose>0 0 0 0 0 0</pose>
+        <topic>/imu</topic>
+        <update_rate>200</update_rate>
+        <always_on>true</always_on>
+      </sensor>
+
+      <!-- 5. Flight Controller Barometer (@ 50 Hz) -->
+      <sensor name="fc_barometer" type="air_pressure">
+        <pose>0 0 0 0 0 0</pose>
+        <topic>/barometer</topic>
+        <update_rate>50</update_rate>
+        <always_on>true</always_on>
+      </sensor>
+
+      <!-- 6. Flight Controller Magnetometer (@ 50 Hz) -->
+      <sensor name="fc_magnetometer" type="magnetometer">
+        <pose>0 0 0 0 0 0</pose>
+        <topic>/magnetometer</topic>
+        <update_rate>50</update_rate>
+        <always_on>true</always_on>
+      </sensor>
+    </link>
+
+    <plugin filename="ignition-gazebo-velocity-control-system"
+            name="ignition::gazebo::systems::VelocityControl">
+      <topic>/cmd_vel</topic>
+    </plugin>
+    <plugin filename="ignition-gazebo-odometry-publisher-system"
+            name="ignition::gazebo::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/tf</tf_topic>
+      <dimensions>3</dimensions>
+    </plugin>
+  </model>
+</sdf>

@@ -4,7 +4,7 @@
   <name>airmouse_sim</name>
   <version>0.0.0</version>
   <description>TODO: Package description</description>
-  <maintainer email="shibraj@local">Shibraj Das</maintainer>
+  <maintainer email="cyberbeepro@gmail.com">Shibraj Das</maintainer>
   <license>MIT</license>
 
   <depend>ros_gz_sim</depend>

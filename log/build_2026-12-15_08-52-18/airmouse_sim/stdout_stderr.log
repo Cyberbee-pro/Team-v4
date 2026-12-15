@@ -1,0 +1,32 @@
+running egg_info
+creating ../../build/airmouse_sim/airmouse_sim.egg-info
+writing ../../build/airmouse_sim/airmouse_sim.egg-info/PKG-INFO
+writing dependency_links to ../../build/airmouse_sim/airmouse_sim.egg-info/dependency_links.txt
+writing requirements to ../../build/airmouse_sim/airmouse_sim.egg-info/requires.txt
+writing top-level names to ../../build/airmouse_sim/airmouse_sim.egg-info/top_level.txt
+writing manifest file '../../build/airmouse_sim/airmouse_sim.egg-info/SOURCES.txt'
+reading manifest file '../../build/airmouse_sim/airmouse_sim.egg-info/SOURCES.txt'
+adding license file 'LICENSE'
+writing manifest file '../../build/airmouse_sim/airmouse_sim.egg-info/SOURCES.txt'
+running build
+running build_py
+creating /data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/build/lib/airmouse_sim
+copying airmouse_sim/__init__.py -> /data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/build/lib/airmouse_sim
+running install
+running install_lib
+creating /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/lib/python3.14/site-packages/airmouse_sim
+copying /data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/build/lib/airmouse_sim/__init__.py -> /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/lib/python3.14/site-packages/airmouse_sim
+byte-compiling /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/lib/python3.14/site-packages/airmouse_sim/__init__.py to __init__.cpython-314.pyc
+running install_data
+creating /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/ament_index/resource_index/packages
+copying resource/airmouse_sim -> /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/ament_index/resource_index/packages
+copying package.xml -> /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim
+creating /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim/worlds
+copying worlds/nidar_airmouse_arena.sdf -> /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim/worlds
+creating /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim/launch
+copying launch/sim.launch.py -> /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim/launch
+creating /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/share/airmouse_sim/models
+running install_egg_info
+Copying ../../build/airmouse_sim/airmouse_sim.egg-info to /data/programing/Robotics/NIDAR/nidar_ws/install/airmouse_sim/lib/python3.14/site-packages/airmouse_sim-0.0.0-py3.14.egg-info
+running install_scripts
+writing list of installed files to '/data/programing/Robotics/NIDAR/nidar_ws/build/airmouse_sim/install.log'
