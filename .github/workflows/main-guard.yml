@@ -1,0 +1,21 @@
+name: Main Branch Guard
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+jobs:
+  enforce-staging-source:
+    name: Verify PR Origin is staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check head branch
+        run: |
+          HEAD="${{ github.head_ref }}"
+          HAS_HOTFIX="${{ contains(github.event.pull_request.labels.*.name, 'hotfix') }}"
+          if [[ "$HEAD" != "staging" && "$HAS_HOTFIX" != "true" ]]; then
+            echo "::error::PRs to main must come from 'staging' (got '$HEAD'). Open your PR to 'staging' first, or add the 'hotfix' label."
+            exit 1
+          fi
+          echo "PR origin '$HEAD' approved for main."
