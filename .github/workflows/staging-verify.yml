@@ -1,0 +1,28 @@
+name: Staging Stability Verify
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+jobs:
+  verify-staging:
+    name: Clean Build & Artifact Verification
+    runs-on: ubuntu-latest
+    container:
+      image: rostooling/setup-ros-docker:ubuntu-jammy-ros-humble-ros-base-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Clean build & verify installed package layout
+        run: |
+          source /opt/ros/humble/setup.bash
+          colcon build --packages-select airmouse_sim
+          test -f install/airmouse_sim/share/ament_index/resource_index/packages/airmouse_sim
+          test -f install/airmouse_sim/share/airmouse_sim/launch/sim.launch.py
+          test -f install/airmouse_sim/share/airmouse_sim/models/airmouse_drone/model.sdf
+          test -f install/airmouse_sim/share/airmouse_sim/models/airmouse_drone/model.config
+          test -f install/airmouse_sim/share/airmouse_sim/worlds/nidar_airmouse_arena.sdf
+          echo "Staging package layout verified."

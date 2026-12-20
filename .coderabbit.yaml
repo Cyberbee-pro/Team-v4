@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    base_branches:
+      - "^staging$"
+  path_filters:
+    - "!build/**"
+    - "!install/**"
+    - "!log/**"
+    - "!**/*.pgm"
+chat:
+  auto_reply: true
