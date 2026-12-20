@@ -1,10 +1,15 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 reviews:
-  review_progress: true          # Posts the GitHub check run named "CodeRabbit"
-  commit_status: true            # Fallback commit status if review_progress is disabled
-  fail_commit_status: false      # Set true if review errors should block merging
   auto_review:
     enabled: true
     drafts: false
+    auto_incremental_review: true
     base_branches:
-      - "^staging$"              # Default branch (main) is included automatically
-    auto_incremental_review: true # Re-reviews new pushes during your fix loop
+      - "^staging$"
+  path_filters:
+    - "!build/**"
+    - "!install/**"
+    - "!log/**"
+    - "!**/*.pgm"
+chat:
+  auto_reply: true
