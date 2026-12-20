@@ -1,0 +1,55 @@
+name: CI Checks
+
+on:
+  pull_request:
+    branches: [staging, main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate-configs:
+    name: Validate XML, YAML & Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check Python, YAML, XML/SDF syntax
+        run: |
+          python3 -m pip install -q pyyaml
+          python3 -m py_compile \
+            src/airmouse_sim/launch/sim.launch.py \
+            src/airmouse_sim/scripts/generate_nidar_arena.py
+          python3 - <<'EOF'
+          import yaml, xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          for xml_file in [
+              "src/airmouse_sim/package.xml",
+              "src/airmouse_sim/models/airmouse_drone/model.config",
+              "src/airmouse_sim/models/airmouse_drone/model.sdf",
+              "src/airmouse_sim/worlds/nidar_airmouse_arena.sdf",
+          ]:
+              ET.parse(xml_file)
+
+          yaml.safe_load(Path("src/airmouse_sim/config/slam_params.yaml").read_text())
+          print("All XML/SDF/YAML checks passed.")
+          EOF
+
+  ros2-build-test:
+    name: ROS 2 Humble Build & Test
+    runs-on: ubuntu-latest
+    container:
+      image: rostooling/setup-ros-docker:ubuntu-jammy-ros-humble-ros-base-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and test airmouse_sim
+        run: |
+          source /opt/ros/humble/setup.bash
+          colcon build --packages-select airmouse_sim
+          source install/setup.bash
+          colcon test --packages-select airmouse_sim
+          colcon test-result --verbose
