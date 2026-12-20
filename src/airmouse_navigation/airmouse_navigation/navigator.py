@@ -1,8 +1,11 @@
 """ROS 2 Humble adapter for the fixed-altitude navigation prototype."""
 import math
+import signal
 import time
 import numpy as np
 import rclpy
+from rclpy.duration import Duration
+from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
@@ -12,6 +15,7 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from tf2_ros import Buffer, TransformListener, TransformException
 from .dstar_lite import DStarLite
+from .message_freshness import validate_stamp
 from .planner import Grid, astar, clearance, frontier_goal, smooth, line_safe, body_velocity, guard_velocity
 
 
@@ -28,6 +32,8 @@ class Navigator(Node):
             self.declare_parameter(key,val)
         self.map=None; self.scan=None
         self.map_received=0.; self.scan_received=0.
+        self.map_stamp_ns=None; self.map_header_stamp=None; self.scan_stamp_ns=None
+        self.shutdown_requested=False; self.shutdown_complete=False
         self.anchor=None; self.goal=None; self.manual_goal=None
         self.path=[]; self.search=None; self.search_key=None; self.banned=[]; self.blocked_since=None
         self.last_plan=0.; self.last_status=''; self.last_progress=0.
@@ -56,12 +62,28 @@ class Navigator(Node):
         if msg.header.frame_id!='map':
             self.report('ERROR: expected occupancy grid in map frame')
             return
+        try:
+            stamp_ns=validate_stamp(msg.header.stamp,self.get_clock().now().nanoseconds,
+                                    self.p('map_timeout'),self.map_stamp_ns)
+        except ValueError as e:
+            self.report(f'Map rejected: {e}')
+            return
         self.map=Grid(np.array(msg.data,dtype=np.int8).reshape(i.height,i.width),
                       i.resolution,(i.origin.position.x,i.origin.position.y),yaw_of(i.origin.orientation))
         self.map_received=time.monotonic()
+        self.map_stamp_ns=stamp_ns
+        self.map_header_stamp=msg.header.stamp
 
     def on_scan(self,msg):
-        self.scan=msg; self.scan_received=time.monotonic()
+        try:
+            stamp_ns=validate_stamp(msg.header.stamp,self.get_clock().now().nanoseconds,
+                                    self.p('scan_timeout'),self.scan_stamp_ns)
+        except ValueError as e:
+            self.report(f'LiDAR scan rejected: {e}')
+            return
+        self.scan=msg
+        self.scan_received=time.monotonic()
+        self.scan_stamp_ns=stamp_ns
 
     def on_goal(self,msg):
         if msg.header.frame_id!='map':
@@ -87,6 +109,25 @@ class Navigator(Node):
         if age>self.p('tf_timeout') or age<-.1:
             raise RuntimeError(f'TF age {age:.2f}s')
         return t.transform.translation.x,t.transform.translation.y,yaw_of(t.transform.rotation)
+
+    def stale_input(self,now=None):
+        if self.map is None:
+            return 'HOLD: missing or stale SLAM map'
+        if self.scan is None:
+            return 'HOLD: missing or stale LiDAR scan'
+        if now is None:
+            now=time.monotonic()
+        now_ros_ns=self.get_clock().now().nanoseconds
+        for name,msg,stamp_ns,received,timeout in (
+                ('SLAM map',self.map_header_stamp,self.map_stamp_ns,self.map_received,self.p('map_timeout')),
+                ('LiDAR scan',self.scan.header.stamp,self.scan_stamp_ns,self.scan_received,self.p('scan_timeout'))):
+            try:
+                validate_stamp(msg,now_ros_ns,timeout)
+            except ValueError:
+                return f'HOLD: missing or stale {name}'
+            if now-received>timeout:
+                return f'HOLD: missing or stale {name}'
+        return None
 
     def allowed(self,g):
         if not self.p('restrict_arena'):
@@ -202,13 +243,15 @@ class Navigator(Node):
             self.path=[]
 
     def control(self):
+        if self.shutdown_requested:
+            self.finish_shutdown()
+            return
         now=time.monotonic()
         if not self.p('enabled'):
             self.path=[]; self.goal=None; self.stop('DISABLED'); return
-        if self.map is None or now-self.map_received>self.p('map_timeout'):
-            self.stop('HOLD: missing or stale SLAM map'); self.path=[]; return
-        if self.scan is None or now-self.scan_received>self.p('scan_timeout'):
-            self.stop('HOLD: missing or stale LiDAR scan'); self.path=[]; return
+        stale=self.stale_input(now)
+        if stale:
+            self.stop(stale); self.path=[]; return
         if self.scan.header.frame_id not in ('airmouse_drone/base_link/lidar_2d','base_link','lidar_2d'):
             self.stop('HOLD: unexpected LiDAR frame; verify mounting TF'); return
         if len(self.scan.ranges)<2 or not math.isfinite(self.scan.angle_increment) or not math.isfinite(self.scan.angle_min) or self.scan.angle_increment == 0:
@@ -232,8 +275,10 @@ class Navigator(Node):
             self.cmd.publish(Twist())  # Never leave a nonzero command active during synchronous planning.
             if not self.plan(x,y,yaw,now):
                 return
-        if time.monotonic()-self.scan_received>self.p('scan_timeout'):
-            self.stop('HOLD: scan expired during planning'); return
+            x,y,yaw=self.pose()
+            stale=self.stale_input()
+            if stale:
+                self.stop(stale); self.path=[]; return
         tx,ty=self.path[0]
         vx,vy=body_velocity(tx-x,ty-y,yaw,self.p('max_speed'))
         vx,vy,blocked=guard_velocity(vx,vy,self.scan.ranges,self.scan.angle_min,
@@ -254,19 +299,66 @@ class Navigator(Node):
             c.linear.x=vx; c.linear.y=vy
         # Gazebo model has gravity disabled; hold spawn altitude/yaw.
         c.linear.z=0.; c.angular.z=0.
+        if self.shutdown_requested:
+            self.stop('SHUTTING DOWN')
+            return
+        stale=self.stale_input()
+        if stale:
+            self.stop(stale); self.path=[]; return
         self.cmd.publish(c)
         self.report('TRACKING')
+
+    def request_termination(self):
+        self.shutdown_requested=True
+
+    def finish_shutdown(self):
+        if self.shutdown_complete:
+            return
+        try:
+            self.cmd.publish(Twist())
+        except Exception as e:
+            self.get_logger().error(f'Failed to publish shutdown zero Twist: {e}')
+            self.shutdown_complete=True
+            return
+        wait_for_ack=getattr(self.cmd,'wait_for_all_acked',None)
+        if callable(wait_for_ack):
+            try:
+                if not wait_for_ack(Duration(seconds=.25)):
+                    self.get_logger().warning('Timed out waiting for shutdown zero Twist acknowledgement')
+            except Exception as e:
+                self.get_logger().warning(f'Shutdown Twist acknowledgement unavailable: {e}')
+        else:
+            self.get_logger().warning('Publisher lacks acknowledgement support; shutdown delivery is unconfirmed')
+        self.shutdown_complete=True
 
 
 def main(args=None):
     rclpy.init(args=args)
     node=Navigator()
+    previous_handlers={}
+    def request_shutdown(signum,frame):
+        if not node.shutdown_requested:
+            node.request_termination()
+            # Unwind an active control callback before it can issue another command.
+            raise KeyboardInterrupt
+
+    for sig in (signal.SIGINT,signal.SIGTERM):
+        previous_handlers[sig]=signal.getsignal(sig)
+        signal.signal(sig,request_shutdown)
+    executor=SingleThreadedExecutor()
+    executor.add_node(node)
     try:
-        rclpy.spin(node)
+        while rclpy.ok() and not node.shutdown_complete:
+            executor.spin_once(timeout_sec=.1)
     except KeyboardInterrupt:
-        pass
+        node.request_termination()
     finally:
-        if rclpy.ok():
-            node.cmd.publish(Twist())
+        if rclpy.ok() and not node.shutdown_complete:
+            node.request_termination()
+            node.finish_shutdown()
+        executor.remove_node(node)
+        executor.shutdown(timeout_sec=1.0)
         node.destroy_node()
         if rclpy.ok(): rclpy.shutdown()
+        for sig,handler in previous_handlers.items():
+            signal.signal(sig,handler)

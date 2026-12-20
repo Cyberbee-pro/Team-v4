@@ -28,4 +28,6 @@ for ax,omit,title in zip(axs,[(),('survivor_S1',)],['Original SDF','Diagnostic: 
 fig.suptitle('Launch connectivity: conservative 0.33 m planning radius',fontsize=15,fontweight='bold',y=.96)
 from matplotlib.patches import Patch
 fig.legend(handles=[Patch(color='#16a34a',label='Reachable safe centres'),Patch(color='#94a3b8',label='Disconnected safe centres'),Patch(color='#eff2f5',label='Inflated clearance'),Patch(color='#26384b',label='Obstacle')],loc='lower center',ncol=4,fontsize=9)
-fig.savefig(root/'results/reachability.png',dpi=150)
+out=root/'results'
+out.mkdir(parents=True,exist_ok=True)
+fig.savefig(out/'reachability.png',dpi=150)

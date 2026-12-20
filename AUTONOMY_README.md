@@ -143,8 +143,13 @@ launch/world alignment. Do not force movement through HOLD messages.
   against swept stopping segment with 0.25 s reaction allowance, 0.5 m/s^2
   assumed deceleration and circle footprint. Stop, overlay recent scan hits and
   replan; not a full dynamic-object trajectory predictor or guaranteed safety.
-- Map/scan/TF timeout checks stop motion on stale localization. Planning is
-  synchronous and publishes zero before work. No dedicated independent watchdog.
+- Map/scan timestamps are checked against ROS time as well as monotonic receipt
+  time; TF/map/scan timeout checks stop motion on stale localization. Planning
+  is synchronous and publishes zero before work. SIGINT/SIGTERM request a
+  graceful zero-command shutdown before node/context teardown, with bounded
+  publisher acknowledgement when available. Forced termination (for example
+  SIGKILL or power loss) bypasses this path and still requires an independent
+  hardware or process watchdog; graceful shutdown is not a substitute.
 - Holds simulated spawn Z/yaw; no takeoff, landing, motor thrust, altitude
   controller, real sensor fusion or survivor localization in this package.
 - D* Lite reuse helps when destination stable and map changes incrementally; a

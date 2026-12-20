@@ -16,6 +16,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src/airmouse_navigation'))
 from airmouse_navigation.world_map import load_world
 from airmouse_navigation.planner import Grid, clearance, reachable, astar, smooth, frontier_goal, line_safe
+from arena_reporting import frontier_stop_reason
 
 WORLD=ROOT/'src/airmouse_sim/worlds/nidar_airmouse_arena.sdf'
 args=argparse.ArgumentParser()
@@ -59,10 +60,12 @@ def scan(p):
 pos=start; trace=[pos]; goals=[]; banned=[]
 scan(pos)
 initial=known.data.copy()
+stop_reason=None
 for n in range(300):
     ks,kd=clearance(known,.33,allowed)
     target=frontier_goal(known,ks,pos,banned,allowed)
     if target is None:
+        stop_reason=frontier_stop_reason(False,n+1)
         break
     p=astar(ks,pos,target,kd,truth.resolution)
     if not p:
@@ -76,6 +79,8 @@ for n in range(300):
     pos=target
     banned.append(known.xy(target))
     if len(banned)>80: banned.pop(0)
+else:
+    stop_reason=frontier_stop_reason(True,300)
 
 observed=(known.data!=-1)&allowed
 free=(truth.data==0)&allowed
@@ -92,7 +97,7 @@ stats=dict(world='nidar_airmouse_arena.sdf',
            offline_frontier_goals=len(goals),offline_distance_m=round(explored_length,2),
            observed_reachable_safe_centres_pct=round(known_reachable_fraction*100,2),
            observed_all_free_cells_pct=round(full_free_fraction*100,2),
-           offline_collision_checks='passed',stop_reason='no reachable non-blacklisted frontier' if n<299 else 'iteration limit',
+           offline_collision_checks='passed',stop_reason=stop_reason,
            note='Grid raycasting only; 360 rays, 3 m range; no physics, ROS, drift, latency or actuator dynamics.')
 if not interior:
     # Diagnostic only: preserve the original SDF while isolating the bottleneck.

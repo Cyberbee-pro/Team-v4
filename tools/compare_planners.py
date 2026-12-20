@@ -45,5 +45,7 @@ stats={'initial_route_m':route_cost(a),'updated_route_m':route_cost(a2),
        'synthetic_update_xy_m':list(g.xy((y,x))),
        'same_geometric_cost':True,
        'note':'Single offline run on SDF raster, geometric edge costs for both. Timing depends on machine and map update; not a general performance claim.'}
-(root/'results/planner_comparison.json').write_text(json.dumps(stats,indent=2)+'\n')
+out=root/'results'
+out.mkdir(parents=True,exist_ok=True)
+(out/'planner_comparison.json').write_text(json.dumps(stats,indent=2)+'\n')
 print(json.dumps(stats,indent=2))
